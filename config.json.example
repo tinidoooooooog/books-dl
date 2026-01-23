@@ -1,0 +1,5 @@
+{
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "timeout": 10,
+    "device": "device_id=YOUR_UUID_HERE&language=zh-TW&os_type=WEB&os_version=Windows%2010&screen_resolution=1920x1080&screen_dpi=96&device_vendor=Google+Inc.&device_model=web"
+}

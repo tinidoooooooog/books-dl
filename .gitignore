@@ -1,4 +1,7 @@
 cookie.txt
+cookies.txt
+cookies*.json
+cookies_table.txt
 config.json
 __pycache__
 downloads
@@ -6,6 +9,8 @@ downloads
 build/
 *.c
 venv*/
+.venv/
 dist/
 *.egg-info
 *.so
+使用說明.md

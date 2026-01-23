@@ -20,10 +20,21 @@ class Client:
     def __init__(self) -> None:
         self._ses = Session()
         self._cookies = MozillaCookieJar('./cookie.txt')
-        self._cookies.load()
+        try:
+            self._cookies.load()
+        except FileNotFoundError:
+            # Create empty cookie file if it doesn't exist
+            self._cookies.save()
         self._ses.cookies = self._cookies
-        with open('./config.json', encoding="UTF-8") as f:
-            self._cfg = loadjson(f)
+        try:
+            with open('./config.json', encoding="UTF-8") as f:
+                self._cfg = loadjson(f)
+        except FileNotFoundError:
+            raise FileNotFoundError(
+                "找不到 config.json 文件。請參考文檔創建配置文件，\n"
+                "至少需要包含 'device' 參數，例如：\n"
+                '{"device": "your_device_string_here"}'
+            )
         if 'ua' in self._cfg:
             self._ses.headers['User-Agent'] = self._cfg['ua']
         self.timeout = self._cfg['timeout'] if 'timeout' in self._cfg and self._cfg['timeout'] else 10
@@ -58,21 +69,36 @@ class Client:
         self._cookies.save()
 
     def book_download_url(self, bookId: str):
+        # 使用 APP API 获取下载链接
         re = self._ses.get(
             f"https://appapi-ebook.books.com.tw/V1.7/CMSAPIApp/BookDownLoadURL?book_uni_id={bookId}")
-        return BookClient(re.json(), self)
+        data = re.json()
+        print("API Response:", data)
+        if "download_link" not in data:
+            if "error_message" in data:
+                raise Exception(f"API 錯誤: {data['error_message']}")
+            elif "message" in data:
+                raise Exception(f"API 錯誤: {data['message']}")
+            else:
+                raise Exception(f"無法獲取下載連結。可能需要重新登錄或此書不在你的書櫃中。API 返回: {data}")
+        return BookClient(data, self)
 
     def device_reg(self) -> None:
         re = self._ses.get(
             f"https://appapi-ebook.books.com.tw/V1.7/CMSAPIApp/DeviceReg?{self._cfg['device']}", timeout=self.timeout)
         self.device = re.json()
-        print("Name:", self.device["name"])
+        if "name" in self.device:
+            print("Name:", self.device["name"])
+        else:
+            print("Device registered. Response:", self.device)
 
 
 class BookClient:
     def __init__(self, data, client: Client) -> None:
         self.data = data
         self.client = client
+        if "download_link" not in data or "download_token" not in data:
+            raise KeyError(f"API 響應缺少必要字段。返回數據: {data}")
         self.download_link = data["download_link"]
         self.download_token = data["download_token"]
         self.checksum = imgKeyCode()

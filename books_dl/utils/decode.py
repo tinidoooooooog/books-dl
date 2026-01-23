@@ -1,6 +1,19 @@
 from urllib.parse import unquote_plus
 from hashlib import md5 as _md5, sha256 as _sha256
-from books_dl.utils._decode import xorDecoder
+try:
+    from books_dl.utils._decode import xorDecoder
+except ImportError:
+    # Fallback pure Python implementation
+    def xorDecoder(data: bytes, decode: bytes):
+        decodeLen = len(decode)
+        output = bytearray(len(data))
+        xorLoc = 0
+        for j, byte in enumerate(data):
+            output[j] = byte ^ decode[xorLoc]
+            xorLoc += 1
+            if xorLoc >= decodeLen:
+                xorLoc = 0
+        return bytes(output)
 from random import randint
 
 
