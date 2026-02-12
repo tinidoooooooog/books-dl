@@ -2,10 +2,12 @@ from requests import Session
 from http.cookiejar import MozillaCookieJar
 from books_dl.utils.decode import getDecode, xorDecoder, imgKeyCode
 from books_dl.epub import Container, Package
+from books_dl.epub_converter import convert_epub_to_pdf
 from json import load as loadjson
 from posixpath import dirname
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 from os.path import exists
+from os import makedirs
 from subprocess import Popen, DEVNULL
 from typing import Optional
 
@@ -122,6 +124,10 @@ class BookClient:
         base_dir = dirname(root_file_path)
         title = root_file.title().text
         print("Title:", title)
+        
+        # 確保 downloads 資料夾存在
+        makedirs("downloads", exist_ok=True)
+        
         epub_path = f"downloads/{title}.epub"
         with ZipFile(epub_path, "w", ZIP_DEFLATED) as z:
             z.writestr("mimetype", "application/epub+zip", ZIP_STORED)
@@ -132,6 +138,10 @@ class BookClient:
                 print(fp)
                 z.writestr(fp, self.fetch(fp))
         self.checkepub(epub_path)
+        
+        # 使用封裝的轉換功能
+        pdf_path = f"downloads/{title}.pdf"
+        convert_epub_to_pdf(epub_path, pdf_path, verbose=True)
 
     def fetch(self, path):
         url = f"{self.download_link}{path}"

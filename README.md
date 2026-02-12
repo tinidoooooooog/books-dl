@@ -1,21 +1,60 @@
-# 博客來電子書下載器 (Books.com.tw eBook Downloader)
+# 電子書下載工具集 (eBook Downloader Collection)
 
-這是一個用於下載博客來(books.com.tw)電子書的工具，支援將已購買的電子書轉換為 EPUB 格式。
+這個專案包含多個電子書平台的下載工具，支援將已購買的電子書下載並轉換為標準格式。
 
 > **注意**：此工具僅供下載**你已購買**的電子書，請遵守版權法律和服務條款。
 
-## ✨ 特色
+## 📚 工具清單
 
-- 📚 下載已購買的博客來電子書
-- 📖 自動轉換為標準 EPUB 格式
-- 🔒 支援網頁版認證（無需 APP）
-- 🚀 批次下載支援
+### 1. **books_dl** - 博客來電子書下載器
+用於下載 [博客來 (books.com.tw)](https://www.books.com.tw/) 的電子書
+
+- ✅ 下載已購買的博客來電子書
+- ✅ 自動轉換為標準 EPUB 格式
+- ✅ 自動轉換 EPUB 為 PDF（使用 PyMuPDF）
+- ✅ 支援網頁版認證（無需 APP）
+- ✅ 批次下載與轉換支援
+
+**使用方式：**
+```bash
+# 登入
+python -m books_dl login
+
+# 下載書籍
+python -m books_dl download E050197985_reflowable_normal
+
+# 轉換 EPUB 為 PDF
+python -m books_dl convert downloads/書名.epub
+
+# 批次轉換
+python -m books_dl convert downloads/*.epub
+```
+
+### 2. **kobo-book-downloader** - Kobo 電子書下載器
+用於下載 [Kobo](https://www.kobo.com/) 的電子書
+
+- 位於 `kobo-book-downloader-master/` 目錄
+- 詳細使用說明請參考該目錄下的 README.md
+
+---
 
 ## 📋 系統需求
 
 - Python 3.6+
 - Windows / macOS / Linux
-- 有效的博客來帳號及已購買的電子書
+- 有效的電子書平台帳號及已購買的電子書
+
+---
+
+# 博客來電子書下載器 (Books.com.tw) - 詳細說明
+
+## ✨ 特色
+
+- 📚 下載已購買的博客來電子書
+- 📖 自動轉換為標準 EPUB 格式
+- 📄 自動轉換 EPUB 為 PDF（無超時限制）
+- 🔒 支援網頁版認證（無需 APP）
+- 🚀 批次下載與轉換支援
 
 ## 🚀 快速開始
 
@@ -104,10 +143,21 @@ python -c "import uuid; print(uuid.uuid4())"
 
 將生成的 UUID 替換 `YOUR_UUID_HERE`。
 
-### 4. 下載電子書
+### 4. 使用電子書下載器
+
+#### 登入並註冊裝置
+```bash
+python -m books_dl login
+```
+
+#### 下載電子書
 
 ```bash
-python -m books_dl <書籍ID>
+# 使用書籍 ID
+python -m books_dl download E050197985_reflowable_normal
+
+# 或使用完整 URL
+python -m books_dl download "https://viewer-ebook.books.com.tw/viewer/epub_v3/?book_uni_id=E050197985_reflowable_normal"
 ```
 
 **如何獲取書籍 ID**：
@@ -116,55 +166,112 @@ python -m books_dl <書籍ID>
 3. 例如：`https://viewer-ebook.books.com.tw/viewer/epub_v3/?book_uni_id=E050197985_reflowable_normal`
 4. 書籍 ID 就是：`E050197985_reflowable_normal`
 
-**範例**：
+下載的檔案會保存在 `downloads/` 資料夾，同時自動產生：
+- ✅ `書名.epub` - EPUB 格式電子書
+- ✅ `書名.pdf` - PDF 格式電子書（自動轉換）
+
+#### EPUB 轉 PDF（獨立使用）
+
+如果只想轉換現有的 EPUB 檔案為 PDF：
+
 ```bash
-python -m books_dl E050197985_reflowable_normal
+# 轉換單個檔案
+python -m books_dl convert downloads/書名.epub
+
+# 批次轉換所有 EPUB
+python -m books_dl convert downloads/*.epub
+
+# 轉換整個目錄
+python -m books_dl convert downloads
 ```
 
-下載的 EPUB 檔案會保存在 `downloads/` 資料夾。
+**特點：**
+- ✅ 使用 PyMuPDF 進行轉換
+- ✅ 無 60 秒超時限制（不像 ebook-convert）
+- ✅ 支援中文字體
+- ✅ 自動處理複雜的 EPUB 結構
+
+---
+
+## 📖 完整命令參考
+
+```bash
+# 查看所有可用命令
+python -m books_dl
+
+# 登入
+python -m books_dl login
+
+# 下載書籍（自動轉換 EPUB 和 PDF）
+python -m books_dl download <book_id或URL>
+
+# 轉換 EPUB 為 PDF
+python -m books_dl convert <epub檔案>
+python -m books_dl convert downloads/*.epub  # 批次轉換
+```
 
 ## 📁 專案結構
 
 ```
 books-dl/
-├── books_dl/              # 主程式碼
-│   ├── __init__.py       # 入口點（已修改）
-│   ├── __main__.py       # 命令行入口
-│   ├── client.py         # API 客戶端（已修改）
-│   ├── epub/             # EPUB 處理
-│   └── utils/            # 工具函數（已修改）
-├── convert_table.py      # Cookies 表格轉換工具（新增）
-├── export_cookies.py     # JSON Cookies 轉換工具（新增）
-├── cookie.txt            # Cookies 文件（需自行創建）
-├── config.json           # 配置文件（需自行創建）
-├── downloads/            # 下載的電子書存放處
-├── requirements.txt      # Python 依賴
-└── README.md            # 本文件
+├── books_dl/                    # 博客來下載器主程式碼
+│   ├── __init__.py             # 命令行入口（已優化）
+│   ├── __main__.py             # 程式進入點
+│   ├── client.py               # API 客戶端（已修改）
+│   ├── epub_converter.py      # EPUB 轉 PDF 模組（新增）
+│   ├── epub/                   # EPUB 處理
+│   └── utils/                  # 工具函數（已修改）
+├── kobo-book-downloader-master/ # Kobo 下載器
+│   └── kobo-book-downloader/   # Kobo 主程式
+├── convert_table.py            # Cookies 表格轉換工具（新增）
+├── export_cookies.py           # JSON Cookies 轉換工具（新增）
+├── cookie.txt                  # Cookies 文件（需自行創建）
+├── config.json                 # 配置文件（需自行創建）
+├── downloads/                  # 下載的電子書存放處
+├── requirements.txt            # Python 依賴
+└── README.md                   # 本文件
 ```
 
 ## 🛠️ 程式碼修改說明
 
-此專案基於原作者的程式碼進行了以下關鍵修改，以支援網頁版認證：
+此專案基於原作者的程式碼進行了以下關鍵修改，以支援網頁版認證和 PDF 轉換：
 
 ### 修改內容
 
 1. **books_dl/__init__.py**
+   - 重構為子命令結構：`login`, `download`, `convert`
    - 移除強制的 `device_reg()` 調用
-   - 添加使用說明提示
+   - 添加詳細的使用說明提示
+   - 添加 EPUB 轉 PDF 命令支援
    - 優化錯誤處理
 
 2. **books_dl/client.py**
    - 改進 Cookie 加載邏輯
    - 添加詳細的 API 錯誤信息
    - 支援網頁版 Cookies 認證
+   - 整合 epub_converter 自動轉換 PDF
 
-3. **books_dl/utils/decode.py**
+3. **books_dl/epub_converter.py**（新增）
+   - 使用 PyMuPDF (fitz) 進行 EPUB 到 PDF 轉換
+   - 無超時限制（解決 ebook-convert 的 60 秒問題）
+   - 支援單個和批次轉換
+   - 提供 `convert_epub_to_pdf()` 和 `batch_convert()` 函數
+
+4. **books_dl/utils/decode.py**
    - 添加純 Python 版本的 `xorDecoder` fallback
    - 解決 Cython 編譯依賴問題
 
-4. **新增工具**
+5. **新增工具**
    - `convert_table.py`: 從 DevTools 表格格式轉換 Cookies
    - `export_cookies.py`: 從 JSON 格式轉換 Cookies
+   - `test_epub_to_pdf.py`: EPUB 轉 PDF 測試腳本
+
+### 依賴更新
+
+更新 `requirements.txt` 移除 `pypandoc`，改用 `PyMuPDF`：
+- ✅ PyMuPDF: 更快速、無超時限制的 PDF 轉換
+- ✅ 支援 Windows/macOS/Linux
+- ✅ 不需要外部依賴（如 Calibre）
 
 ## ❓ 常見問題
 
@@ -189,6 +296,12 @@ wc -l cookie.txt  # Linux/Mac
 - ✅ 正確：`E050197985_reflowable_normal`
 - ❌ 錯誤：`E050197985`
 
+### Q: PDF 轉換超時或失敗
+**A:** 本工具使用 PyMuPDF 無超時限制
+- ✅ 不會有 ebook-convert 的 60 秒限制
+- ✅ 可處理大型複雜的 EPUB
+- ⚠️ 如果轉換失敗，檢查是否安裝了 PyMuPDF：`pip install PyMuPDF`
+
 ### Q: 下載後的 EPUB 無法打開
 **A:** 可能是 DRM 保護或下載不完整
 - 檢查文件大小是否正常
@@ -198,11 +311,23 @@ wc -l cookie.txt  # Linux/Mac
 ### Q: 如何批次下載多本書？
 **A:** 創建一個腳本：
 ```bash
-#!/bin/bash
-python -m books_dl E050197985_reflowable_normal
-python -m books_dl E050197986_reflowable_normal
-python -m books_dl E050197987_reflowable_normal
+# Windows PowerShell
+@"
+python -m books_dl download E050197985_reflowable_normal
+python -m books_dl download E050197986_reflowable_normal
+python -m books_dl download E050197987_reflowable_normal
+"@ | Out-File -Encoding utf8 download_books.ps1
+
+.\download_books.ps1
 ```
+
+### Q: 如何只下載 EPUB 不轉換 PDF？
+**A:** 目前下載會自動轉換，如果不需要 PDF 可以手動刪除或修改 `client.py`
+
+### Q: 我要下載 Kobo 的書怎麼辦？
+**A:** 使用 `kobo-book-downloader-master` 目錄下的工具
+- 請參考該目錄的 README.md
+- 這是獨立的下載器，用於 Kobo 平台
 
 ## 🔐 安全性與隱私
 

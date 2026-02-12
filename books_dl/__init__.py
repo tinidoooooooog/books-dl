@@ -1,58 +1,69 @@
-from books_dl.client import Client
+"""
+向後兼容模組 - books_dl 已遷移到 ebook_dl
+此模組保留舊命令接口並路由到新架構
+"""
 import sys
-from urllib.parse import urlparse, parse_qs
+import warnings
 
+# 顯示棄用警告
+warnings.warn(
+    "books_dl 已遷移到 ebook_dl。請使用新命令：\n"
+    "  python -m ebook_dl books login\n"
+    "  python -m ebook_dl books download <book_id>\n"
+    "  python -m ebook_dl convert <epub_file>\n"
+    "舊命令將繼續工作，但建議遷移到新接口。",
+    DeprecationWarning,
+    stacklevel=2
+)
 
-def extract_book_id(input_str):
-    """從 URL 或直接的 book_id 提取書籍 ID"""
-    # 如果看起來像 URL
-    if input_str.startswith('http://') or input_str.startswith('https://'):
-        try:
-            parsed = urlparse(input_str)
-            query_params = parse_qs(parsed.query)
-            if 'book_uni_id' in query_params:
-                return query_params['book_uni_id'][0]
-            else:
-                print("❌ 錯誤：URL 中找不到 book_uni_id 參數")
-                return None
-        except Exception as e:
-            print(f"❌ 解析 URL 失敗: {e}")
-            return None
-    else:
-        # 直接返回，假設是 book_id
-        return input_str
-
+# 向後兼容 - 導入舊的功能
+from ebook_dl.platforms.books import extract_book_id
 
 def start():
-    if len(sys.argv) > 1 and sys.argv[1] == 'login':
-        # Login command - just register device
-        c = Client()
-        try:
-            c.device_reg()
-            print("登入成功！")
-        finally:
-            c.save_cookies()
-    elif len(sys.argv) > 1:
-        # Download book
-        book_id = extract_book_id(sys.argv[1])
-        if not book_id:
-            return
-        
-        c = Client()
-        try:
-            # 跳过 device_reg()，直接使用已有的 cookies
-            print("使用已有的 cookies 進行認證...")
-            print(f"書籍 ID: {book_id}")
-            b = c.book_download_url(book_id)
-            b.download()
-        finally:
-            c.save_cookies()
-    else:
+    """向後兼容的入口點 - 路由到新的 ebook_dl 接口"""
+    print("\n⚠️  注意：books_dl 已遷移到 ebook_dl")
+    print("建議使用新命令：")
+    print("  python -m ebook_dl books login")
+    print("  python -m ebook_dl books download <book_id>")
+    print("  python -m ebook_dl convert <epub_file>")
+    print()
+    
+    if len(sys.argv) < 2:
         print("用法：")
-        print("  登入: python -m books_dl login")
-        print("  下載書籍 (URL): python -m books_dl <完整URL>")
-        print("  下載書籍 (ID): python -m books_dl <book_id>")
+        print("  登入:        python -m books_dl login")
+        print("  下載書籍:    python -m books_dl download <book_id或URL>")
+        print("  轉換 EPUB:   python -m books_dl convert <epub檔案>")
         print()
         print("範例：")
-        print("  python -m books_dl https://viewer-ebook.books.com.tw/viewer/epub_v3/?book_uni_id=E050197985_reflowable_normal")
-        print("  python -m books_dl E050197985_reflowable_normal")
+        print("  python -m books_dl login")
+        print("  python -m books_dl download E050197985_reflowable_normal")
+        print("  python -m books_dl convert downloads/影響力.epub")
+        return
+    
+    command = sys.argv[1]
+    
+    # 路由到新的 ebook_dl 接口
+    from ebook_dl.cli import main as ebook_main
+    
+    if command == 'login':
+        sys.argv = ['ebook_dl', 'books', 'login']
+        ebook_main()
+    elif command == 'download':
+        if len(sys.argv) < 3:
+            print("❌ 請提供書籍 ID 或 URL")
+            return
+        sys.argv = ['ebook_dl', 'books', 'download', sys.argv[2]]
+        ebook_main()
+    elif command == 'convert':
+        if len(sys.argv) < 3:
+            print("❌ 請提供要轉換的 EPUB 檔案路徑")
+            return
+        sys.argv = ['ebook_dl', 'convert'] + sys.argv[2:]
+        ebook_main()
+    else:
+        print(f"❌ 未知的命令: {command}")
+        print()
+        print("可用的命令:")
+        print("  login    - 登入並註冊裝置")
+        print("  download - 下載書籍")
+        print("  convert  - 轉換 EPUB 為 PDF")
