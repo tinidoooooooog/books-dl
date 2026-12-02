@@ -1,5 +1,7 @@
-from urllib.parse import unquote_plus
+from urllib.parse import unquote
 from hashlib import md5 as _md5, sha256 as _sha256
+import hmac
+import math
 try:
     from books_dl.utils._decode import xorDecoder
 except ImportError:
@@ -29,6 +31,14 @@ def sha256(s: str):
     return m.digest()
 
 
+def sign_download_token(token: str, path: str):
+    # Official reader v2.7.001 YA(): JavaScript length counts UTF-16 code units.
+    length = len(path.encode('utf-16-le')) // 2
+    key = f"{math.floor(67 * math.sqrt(length) + 0.5)}{path}"
+    message = f"{token}|{path}|web"
+    return hmac.new(key.encode('utf-8'), message.encode('utf-8'), _sha256).hexdigest() + token
+
+
 def getDecode(url: str, downloadToken: str):
     url = url.split("?")[0]
     urlAry = url.replace("https://", "").split("/")
@@ -39,7 +49,7 @@ def getDecode(url: str, downloadToken: str):
     constants = 64
     total = 0
     downloadTokenAry = []
-    filenameUrlDecode = unquote_plus(filename)
+    filenameUrlDecode = unquote(filename)
     md5Code = md5(filenameUrlDecode)
     i = 0
     for _ in md5Code:

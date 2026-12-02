@@ -1,4 +1,4 @@
-from urllib.parse import unquote_plus
+from urllib.parse import unquote
 from hashlib import md5 as _md5, sha256 as _sha256
 try:
     from books_dl.utils._decode import xorDecoder
@@ -39,7 +39,7 @@ def getDecode(url: str, downloadToken: str):
     constants = 64
     total = 0
     downloadTokenAry = []
-    filenameUrlDecode = unquote_plus(filename)
+    filenameUrlDecode = unquote(filename)
     md5Code = md5(filenameUrlDecode)
     i = 0
     for _ in md5Code:

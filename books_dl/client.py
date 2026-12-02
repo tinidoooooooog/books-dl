@@ -1,13 +1,15 @@
-from requests import Session
+from requests import Request, RequestException, Session
 from http.cookiejar import MozillaCookieJar
 from books_dl.utils.decode import getDecode, xorDecoder, imgKeyCode
+from ebook_dl.utils.decode import sign_download_token
 from books_dl.epub import Container, Package
 from books_dl.epub_converter import convert_epub_to_pdf
 from json import load as loadjson
 from posixpath import dirname
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 from os.path import exists
-from os import makedirs
+from os import makedirs, replace, remove
+from tempfile import NamedTemporaryFile
 from subprocess import Popen, DEVNULL
 from typing import Optional
 
@@ -23,10 +25,10 @@ class Client:
         self._ses = Session()
         self._cookies = MozillaCookieJar('./cookie.txt')
         try:
-            self._cookies.load()
+            self._cookies.load(ignore_discard=True)
         except FileNotFoundError:
             # Create empty cookie file if it doesn't exist
-            self._cookies.save()
+            self._cookies.save(ignore_discard=True)
         self._ses.cookies = self._cookies
         try:
             with open('./config.json', encoding="UTF-8") as f:
@@ -68,21 +70,20 @@ class Client:
         return self._epubcheck
 
     def save_cookies(self) -> None:
-        self._cookies.save()
+        self._cookies.save(ignore_discard=True)
 
     def book_download_url(self, bookId: str):
         # 使用 APP API 获取下载链接
         re = self._ses.get(
-            f"https://appapi-ebook.books.com.tw/V1.7/CMSAPIApp/BookDownLoadURL?book_uni_id={bookId}")
+            f"https://appapi-ebook.books.com.tw/V1.7/CMSAPIApp/BookDownLoadURLII?book_uni_id={bookId}", timeout=self.timeout)
         data = re.json()
-        print("API Response:", data)
         if "download_link" not in data:
             if "error_message" in data:
                 raise Exception(f"API 錯誤: {data['error_message']}")
             elif "message" in data:
                 raise Exception(f"API 錯誤: {data['message']}")
             else:
-                raise Exception(f"無法獲取下載連結。可能需要重新登錄或此書不在你的書櫃中。API 返回: {data}")
+                raise Exception("無法獲取下載連結，請確認登入狀態及書籍 ID。")
         return BookClient(data, self)
 
     def device_reg(self) -> None:
@@ -100,7 +101,7 @@ class BookClient:
         self.data = data
         self.client = client
         if "download_link" not in data or "download_token" not in data:
-            raise KeyError(f"API 響應缺少必要字段。返回數據: {data}")
+            raise KeyError("API 響應缺少下載連結或 token。")
         self.download_link = data["download_link"]
         self.download_token = data["download_token"]
         self.checksum = imgKeyCode()
@@ -129,28 +130,48 @@ class BookClient:
         makedirs("downloads", exist_ok=True)
         
         epub_path = f"downloads/{title}.epub"
-        with ZipFile(epub_path, "w", ZIP_DEFLATED) as z:
-            z.writestr("mimetype", "application/epub+zip", ZIP_STORED)
-            z.writestr("META-INF/container.xml", cbin)
-            z.writestr(root_file_path, root_file_bin)
-            for p in root_file.items():
-                fp = f"{base_dir}/{p}"
-                print(fp)
-                z.writestr(fp, self.fetch(fp))
+        with NamedTemporaryFile(dir="downloads", suffix=".part.epub", delete=False) as temporary:
+            partial_epub = temporary.name
+        try:
+            with ZipFile(partial_epub, "w", ZIP_DEFLATED) as z:
+                z.writestr("mimetype", "application/epub+zip", ZIP_STORED)
+                z.writestr("META-INF/container.xml", cbin)
+                z.writestr(root_file_path, root_file_bin)
+                for p in root_file.items():
+                    fp = f"{base_dir}/{p}"
+                    print(fp)
+                    z.writestr(fp, self.fetch(fp))
+            replace(partial_epub, epub_path)
+        finally:
+            if exists(partial_epub):
+                remove(partial_epub)
         self.checkepub(epub_path)
         
         # 使用封裝的轉換功能
         pdf_path = f"downloads/{title}.pdf"
-        convert_epub_to_pdf(epub_path, pdf_path, verbose=True)
+        if not convert_epub_to_pdf(epub_path, pdf_path, verbose=True):
+            raise RuntimeError("PDF conversion failed.")
 
     def fetch(self, path):
-        url = f"{self.download_link}{path}"
+        url = Request('GET', f"{self.download_link}{path}").prepare().url
         p = {"DownloadToken": self.download_token}
         skip_decode = False
-        if url.endswith(".css"):
+        if self.data.get('encrypt_type') == 'enc01':
+            extension = url.split('?')[0].rsplit('.', 1)[-1].lower()
+            if extension not in ('xml', 'opf'):
+                p['DownloadToken'] = sign_download_token(self.download_token, url[len(self.download_link):])
+                if extension not in ('xhtml', 'html', 'htm', 'ncx'):
+                    skip_decode = True
+                    p['checksum'] = self.checksum
+        elif url.endswith(".css"):
             skip_decode = True
             p["checksum"] = self.checksum
-        re = self.client._ses.get(url, params=p)
+        try:
+            re = self.client._ses.get(url, params=p, timeout=self.client.timeout)
+        except RequestException:
+            raise RuntimeError(f"無法下載資源: {path}") from None
+        if re.status_code != 200:
+            raise RuntimeError(f"HTTP {re.status_code}: {path}")
         if skip_decode:
             return re.content
         return xorDecoder(re.content, getDecode(url, self.download_token))

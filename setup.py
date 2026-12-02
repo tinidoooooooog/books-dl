@@ -61,7 +61,8 @@ setup(
     description="books.com.tw book downloader",
     long_description="books.com.tw book downloader",
     keywords="downloader",
-    packages=find_packages(".", include="books_dl*"),
+    packages=find_packages(".", include=["books_dl*", "ebook_dl*"]),
+    package_data={"ebook_dl.converters": ["windows_ocr.ps1"]},
     ext_modules=cythonize(ext_modules, compiler_directives={
                           'language_level': "3"}),
     **params

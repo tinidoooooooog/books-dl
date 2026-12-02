@@ -6,8 +6,8 @@ from datetime import datetime
 
 def parse_expiry(expiry_str):
     """解析过期时间"""
-    if expiry_str == "工作階段":
-        return 0  # Session cookie
+    if expiry_str.strip().casefold() in ("工作階段", "session", ""):
+        return ""  # Netscape uses an empty expiry field for session cookies.
     
     try:
         # 解析 ISO 格式：2026-02-07T07:57:22.939Z
@@ -31,7 +31,10 @@ def convert_table_to_netscape(input_file, output_file='cookie.txt'):
         
         name = parts[0]
         value = parts[1]
-        domain = parts[2]
+        domain = parts[2].lower()
+        hostname = domain.lstrip('.')
+        if hostname != 'books.com.tw' and not hostname.endswith('.books.com.tw'):
+            continue
         path = parts[3]
         expires_str = parts[4] if len(parts) > 4 else "工作階段"
         

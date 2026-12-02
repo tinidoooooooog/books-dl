@@ -30,8 +30,10 @@ python -c "import uuid; print(uuid.uuid4())"
 
 ### 5. 下載
 ```bash
-python -m books_dl E050197985_reflowable_normal
+python -m books_dl download E050197985_reflowable_normal
 ```
+
+固定版面影像書也使用同一個 `download <book_id>` 命令，自動輸出可搜尋 PDF，無須額外旗標。Windows 繁中 OCR 前置條件及支援布局請見 [固定版面 OCR](FIXED_LAYOUT_OCR.md)。
 
 ## 📝 完整配置範例
 

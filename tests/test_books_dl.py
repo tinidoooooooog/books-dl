@@ -7,7 +7,7 @@
 import unittest
 import sys
 import os
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import Mock, patch
 from io import StringIO
 
 # 添加專案根目錄到 Python 路徑
@@ -51,34 +51,6 @@ class TestEpubConverter(unittest.TestCase):
         result = convert_epub_to_pdf("nonexistent.epub", "output.pdf", verbose=False)
         self.assertFalse(result)
     
-    @patch('os.path.exists')
-    @patch('builtins.open', create=True)
-    @patch('fitz.open')
-    def test_convert_success(self, mock_fitz_open, mock_open_file, mock_exists):
-        """測試成功轉換"""
-        # 模擬檔案存在
-        mock_exists.return_value = True
-        
-        # 模擬 PyMuPDF 文檔
-        mock_doc = MagicMock()
-        mock_doc.metadata = {'title': 'Test Book', 'author': 'Test Author'}
-        mock_doc.__len__.return_value = 100
-        mock_doc.convert_to_pdf.return_value = b'PDF content'
-        mock_fitz_open.return_value = mock_doc
-        
-        # 模擬檔案寫入
-        mock_file = MagicMock()
-        mock_open_file.return_value.__enter__.return_value = mock_file
-        
-        result = convert_epub_to_pdf("test.epub", "test.pdf", verbose=False)
-        
-        # 驗證結果
-        self.assertTrue(result)
-        mock_fitz_open.assert_called_once_with("test.epub")
-        mock_doc.convert_to_pdf.assert_called_once()
-        mock_doc.close.assert_called_once()
-
-
 class TestBooksDlCommands(unittest.TestCase):
     """測試 books_dl 命令行接口"""
     

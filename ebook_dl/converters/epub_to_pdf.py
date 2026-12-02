@@ -4,9 +4,16 @@
 EPUB to PDF 轉換器模組
 """
 
-import fitz  # PyMuPDF
 import os
 import glob
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+
+def create_ocr():
+    # Text books and non-Windows callers must not load the platform backend.
+    from .windows_ocr import WindowsOcr
+    return WindowsOcr()
 
 
 def convert_epub_to_pdf(epub_path, pdf_path=None, verbose=True):
@@ -21,7 +28,7 @@ def convert_epub_to_pdf(epub_path, pdf_path=None, verbose=True):
     Returns:
         bool: 轉換成功返回 True，失敗返回 False
     """
-    # 檢查檔案是否存在
+    epub_path = os.fspath(epub_path)
     if not os.path.exists(epub_path):
         if verbose:
             print(f"❌ 檔案不存在: {epub_path}")
@@ -31,29 +38,29 @@ def convert_epub_to_pdf(epub_path, pdf_path=None, verbose=True):
     if pdf_path is None:
         pdf_path = epub_path.rsplit('.', 1)[0] + '.pdf'
     
-    if verbose:
-        print(f"正在讀取 EPUB: {epub_path}")
-    
+    partial = None
     try:
-        # 使用 PyMuPDF 打開 EPUB 並轉換為 PDF
-        doc = fitz.open(epub_path)
-        
-        if verbose:
-            print(f"書籍資訊:")
-            if doc.metadata.get('title'):
-                print(f"  書名: {doc.metadata['title']}")
-            if doc.metadata.get('author'):
-                print(f"  作者: {doc.metadata['author']}")
-            print(f"  頁數: {len(doc)}")
-            print(f"正在轉換為 PDF: {pdf_path}")
-        
-        # 轉換為 PDF
-        pdf_bytes = doc.convert_to_pdf()
-        doc.close()
-        
-        # 儲存 PDF
-        with open(pdf_path, 'wb') as f:
-            f.write(pdf_bytes)
+        import fitz
+        from .fixed_layout import fixed_pages, convert_fixed
+
+        destination = Path(pdf_path)
+        if destination.resolve() == Path(epub_path).resolve():
+            raise ValueError('PDF output must differ from the source EPUB.')
+        pages = fixed_pages(epub_path)
+        with NamedTemporaryFile(prefix='.' + destination.name + '-', suffix='.pdf',
+                                dir=str(destination.parent), delete=False) as output:
+            partial = Path(output.name)
+        if pages is not None:
+            convert_fixed(epub_path, pages, partial, create_ocr, verbose)
+        else:
+            with fitz.open(epub_path) as doc:
+                expected_pages = len(doc)
+                pdf_bytes = doc.convert_to_pdf()
+            partial.write_bytes(pdf_bytes)
+            with fitz.open(partial) as checked:
+                if len(checked) != expected_pages or not expected_pages:
+                    raise ValueError('PDF page count validation failed.')
+        os.replace(str(partial), str(destination))
         
         if verbose:
             file_size = os.path.getsize(pdf_path) / 1024 / 1024
@@ -70,6 +77,9 @@ def convert_epub_to_pdf(epub_path, pdf_path=None, verbose=True):
         if verbose:
             print(f"⚠️ PDF 轉換失敗: {e}")
         return False
+    finally:
+        if partial is not None and partial.exists():
+            partial.unlink()
 
 
 def batch_convert(epub_files, output_dir=None, verbose=True):

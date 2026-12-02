@@ -47,19 +47,19 @@ def start():
     
     if command == 'login':
         sys.argv = ['ebook_dl', 'books', 'login']
-        ebook_main()
+        return ebook_main()
     elif command == 'download':
         if len(sys.argv) < 3:
             print("❌ 請提供書籍 ID 或 URL")
-            return
+            return 1
         sys.argv = ['ebook_dl', 'books', 'download', sys.argv[2]]
-        ebook_main()
+        return ebook_main()
     elif command == 'convert':
         if len(sys.argv) < 3:
             print("❌ 請提供要轉換的 EPUB 檔案路徑")
-            return
+            return 1
         sys.argv = ['ebook_dl', 'convert'] + sys.argv[2:]
-        ebook_main()
+        return ebook_main()
     else:
         print(f"❌ 未知的命令: {command}")
         print()
@@ -67,3 +67,4 @@ def start():
         print("  login    - 登入並註冊裝置")
         print("  download - 下載書籍")
         print("  convert  - 轉換 EPUB 為 PDF")
+        return 1

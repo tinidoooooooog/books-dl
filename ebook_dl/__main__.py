@@ -4,4 +4,4 @@
 from ebook_dl import start
 
 if __name__ == '__main__':
-    start()
+    raise SystemExit(start())
